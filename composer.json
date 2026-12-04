@@ -26,7 +26,7 @@
         "caldav",
         "todo"
     ],
-    "time": "2026-06-30",
+    "time": "2026-12-04",
     "repositories": [],
     "require": {
         "horde/horde-installer-plugin": "dev-FRAMEWORK_6_0 || ^3 || ^2",
@@ -90,11 +90,6 @@
     "config": {
         "allow-plugins": {
             "horde/horde-installer-plugin": true
-        }
-    },
-    "extra": {
-        "branch-alias": {
-            "dev-FRAMEWORK_6_0": "5.x-dev"
         }
     }
 }
