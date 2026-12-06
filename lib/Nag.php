@@ -1,5 +1,6 @@
 <?php
 
+use Horde\Core\Config\State as HordeConfig;
 use Horde\Nag\NagConfig;
 use Horde\Util\Util;
 use Horde\Date\Format;
@@ -158,7 +159,7 @@ class Nag
             return _("no time");
         }
 
-        $parts = array();
+        $parts = [];
         if ($hours) {
             $parts[] = sprintf(ngettext('%d hour', '%d hours', $hours), $hours);
         }
@@ -746,10 +747,10 @@ class Nag
     public static function getUrl($type, $tasklist)
     {
         global $injector, $registry;
-        $config = $injector->get(NagConfig::class);
+        $hordeConfig = $injector->get(HordeConfig::class);
 
         $url = $registry->get('webroot', 'horde');
-        $rewrite = $config->get('urls.pretty') === 'rewrite';
+        $rewrite = $hordeConfig->get('urls.pretty') === 'rewrite';
 
         switch ($type) {
             case Nag::DAV_WEBDAV:
@@ -1074,7 +1075,7 @@ class Nag
     {
         global $notification;
 
-        if (empty($GLOBALS['injector']->get(NagConfig::class)->get('alarms.driver'))) {
+        if (empty($GLOBALS['injector']->get(HordeConfig::class)->get('alarms.driver'))) {
             // Get any alarms in the next hour.
             try {
                 $alarmList = self::listAlarms($_SERVER['REQUEST_TIME']);
@@ -1956,7 +1957,7 @@ class Nag
      */
     protected static function _isActiveSyncEnabled()
     {
-        return !empty($GLOBALS['injector']->get(NagConfig::class)->get('activesync.enabled'));
+        return !empty($GLOBALS['injector']->get(HordeConfig::class)->get('activesync.enabled'));
     }
 
     /**
