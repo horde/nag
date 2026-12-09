@@ -1,6 +1,6 @@
 <?php
 
-use Horde\Core\Config\State as HordeConfig;
+use Horde\Core\Config\ConfigLoader;
 use Horde\Nag\NagConfig;
 use Horde\Util\Util;
 use Horde\Date\Format;
@@ -747,7 +747,7 @@ class Nag
     public static function getUrl($type, $tasklist)
     {
         global $injector, $registry;
-        $hordeConfig = $injector->get(HordeConfig::class);
+        $hordeConfig = $injector->get(ConfigLoader::class)->load('horde');
 
         $url = $registry->get('webroot', 'horde');
         $rewrite = $hordeConfig->get('urls.pretty') === 'rewrite';
@@ -1075,7 +1075,7 @@ class Nag
     {
         global $notification;
 
-        if (empty($GLOBALS['injector']->get(HordeConfig::class)->get('alarms.driver'))) {
+        if (empty($GLOBALS['injector']->get(ConfigLoader::class)->load('horde')->get('alarms.driver'))) {
             // Get any alarms in the next hour.
             try {
                 $alarmList = self::listAlarms($_SERVER['REQUEST_TIME']);
@@ -1957,7 +1957,7 @@ class Nag
      */
     protected static function _isActiveSyncEnabled()
     {
-        return !empty($GLOBALS['injector']->get(HordeConfig::class)->get('activesync.enabled'));
+        return !empty($GLOBALS['injector']->get(ConfigLoader::class)->load('horde')->get('activesync.enabled'));
     }
 
     /**

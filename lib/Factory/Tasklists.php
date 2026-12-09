@@ -1,6 +1,6 @@
 <?php
 
-use Horde\Core\Config\State as HordeConfig;
+use Horde\Core\Config\ConfigLoader;
 use Horde\Injector\Injector;
 use Horde\Nag\NagConfig;
 
@@ -56,7 +56,8 @@ class Nag_Factory_Tasklists
             $class = 'Nag_Tasklists_' . $driver;
             if (class_exists($class)) {
                 $params = [];
-                if (!empty($this->_injector->get(HordeConfig::class)->get('share.auto_create'))) {
+                $hordeConfig = $this->_injector->get(ConfigLoader::class)->load('horde');
+                if (!empty($hordeConfig->get('share.auto_create'))) {
                     $params['auto_create'] = true;
                 }
                 switch ($driver) {

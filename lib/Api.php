@@ -1,5 +1,7 @@
 <?php
 
+use Horde\Nag\NagConfig;
+
 /**
  * Nag external API interface.
  *
@@ -815,7 +817,7 @@ class Nag_Api extends Horde_Registry_Api
      */
     public function listUids($tasklists = null, $completed = null)
     {
-        if (null === $GLOBALS['injector']->get(Horde\Nag\NagConfig::class)->get('storage.driver')) {
+        if (null === $GLOBALS['injector']->get(NagConfig::class)->get('storage.driver')) {
             throw new Nag_Exception(_("Not configured"));
         }
 
