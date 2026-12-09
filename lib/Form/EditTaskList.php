@@ -1,5 +1,7 @@
 <?php
 
+use Horde\Core\Config\ConfigLoader;
+
 /**
  * Horde_Form for editing task lists.
  *
@@ -142,7 +144,7 @@ class Nag_Form_EditTaskList extends Horde_Form
         );
 
         /* Permissions link. */
-        if (empty($GLOBALS['injector']->get(Horde\Core\Config\State::class)->get('share.no_sharing')) && $owner) {
+        if (empty($GLOBALS['injector']->get(ConfigLoader::class)->load('horde')->get('share.no_sharing')) && $owner) {
             $url = Horde::url($GLOBALS['registry']->get('webroot', 'horde')
                               . '/services/shares/edit.php')
                 ->add(['app' => 'nag', 'share' => $tasklist->getName()]);
