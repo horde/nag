@@ -1,5 +1,7 @@
 <?php
 
+use Horde\Nag\NagConfig;
+
 /**
  * Horde_Injector based factory for Nag_Driver.
  */
@@ -37,7 +39,7 @@ class Nag_Factory_Driver extends Horde_Core_Factory_Base
             }
         }
         if (!$driver) {
-            $driver = $GLOBALS['injector']->get(Horde\Nag\NagConfig::class)->get('storage.driver');
+            $driver = $GLOBALS['injector']->get(NagConfig::class)->get('storage.driver');
             $params = Horde::getDriverConfig('storage', $driver);
             $signature = serialize([$tasklist, $driver, $params]);
         }
