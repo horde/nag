@@ -116,20 +116,22 @@ class Nag_Form_Task extends Horde_Form
         }
 
         if (!$vars->get('mobile')) {
-            $tasks = Nag::listTasks(
-                [
-                    'tasklists' => [$tasklist],
-                    'complete' => Nag::VIEW_FUTURE_INCOMPLETE,
-                    'include_history' => false,
-                    'external' => false]
-            );
             $task_enums = ['' => _("No parent task")];
-            $tasks->reset();
-            while ($task = $tasks->each()) {
-                if ($vars->get('task_id') == $task->id) {
-                    continue;
+            if (!empty($tasklist)) {
+                $tasks = Nag::listTasks(
+                    [
+                        'tasklists' => [$tasklist],
+                        'complete' => Nag::VIEW_FUTURE_INCOMPLETE,
+                        'include_history' => false,
+                        'external' => false]
+                );
+                $tasks->reset();
+                while ($task = $tasks->each()) {
+                    if ($vars->get('task_id') == $task->id) {
+                        continue;
+                    }
+                    $task_enums[htmlspecialchars($task->id)] = str_repeat('&nbsp;', $task->indent * 4) . htmlspecialchars($task->name);
                 }
-                $task_enums[htmlspecialchars($task->id)] = str_repeat('&nbsp;', $task->indent * 4) . htmlspecialchars($task->name);
             }
 
             $v = $this->addVariable(
@@ -147,13 +149,25 @@ class Nag_Form_Task extends Horde_Form
         $this->addVariable(_("Tags"), 'tags', 'Nag:NagTags', false);
 
         // Only display the delete button if this is an existing task and the
-        // user has HORDE_PERMS::DELETE
-        $share = $nag_shares->getShare($tasklist);
-        $delete = $share->hasPermission($registry->getAuth(), Horde_Perms::DELETE) && $vars->get('task_id');
+        // user has HORDE_PERMS::DELETE. When the user has no task list
+        // (for example because auto-creation is disabled), there is no
+        // share to look up; calling getShare() with an empty name would
+        // fail with "Share name  not found".
+        $share = null;
+        if (!empty($tasklist)) {
+            try {
+                $share = $nag_shares->getShare($tasklist);
+            } catch (Horde_Share_Exception $e) {
+                $share = null;
+            }
+        }
+        $delete = $share
+            && $share->hasPermission($registry->getAuth(), Horde_Perms::DELETE)
+            && $vars->get('task_id');
 
         if (!$vars->get('mobile')) {
-            $users = $share->listUsers(Horde_Perms::READ);
-            $groups = $share->listGroups(Horde_Perms::READ);
+            $users = $share ? $share->listUsers(Horde_Perms::READ) : [];
+            $groups = $share ? $share->listGroups(Horde_Perms::READ) : [];
             if (count($groups)) {
                 $horde_group = $injector->getInstance('Horde_Group');
                 foreach ($groups as $group) {
