@@ -581,14 +581,36 @@ class Nag
             return $default_tasklist;
         }
 
-        $default_tasklist = $GLOBALS['injector']
+        $tasklistsHandler = $GLOBALS['injector']
             ->getInstance('Nag_Factory_Tasklists')
-            ->create()
-            ->getDefaultShare();
+            ->create();
+
+        if (!$tasklists) {
+            // No task list is visible to the user. If Horde-wide
+            // share auto-creation is enabled, create the personal
+            // task list here so entry points that did not run
+            // Nag::initialize() (for example PSR-15 controllers)
+            // still honour it instead of failing later with an
+            // empty share name.
+            $new_default = $tasklistsHandler->ensureDefaultShare();
+            if ($new_default !== null) {
+                $tasklists = self::listTasklists(false, $permission);
+                if (isset($tasklists[$new_default])) {
+                    $GLOBALS['prefs']->setValue('default_tasklist', $new_default);
+                    return $new_default;
+                }
+            }
+        }
+
+        $default_tasklist = $tasklistsHandler->getDefaultShare();
 
         if (!isset($tasklists[$default_tasklist])) {
             reset($tasklists);
             $default_tasklist = key($tasklists);
+        }
+
+        if ($default_tasklist === null || $default_tasklist === false) {
+            return null;
         }
 
         $GLOBALS['prefs']->setValue('default_tasklist', $default_tasklist);

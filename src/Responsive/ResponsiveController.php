@@ -353,6 +353,11 @@ class ResponsiveController implements RequestHandlerInterface
 
         $tasklistId = $postData['tasklist'] ?? Nag::getDefaultTasklist(Horde_Perms::EDIT);
 
+        if (empty($tasklistId)) {
+            $notification->push(_("No task list is available. Please create a task list first."), 'horde.error');
+            return $this->redirectToBrowse();
+        }
+
         // Build task array
         $task = [
             'name' => $postData['name'],

@@ -92,6 +92,14 @@ class SaveTaskController implements RequestHandlerInterface
             $info['tasklist_id'] = $info['old_tasklist'] = Nag::getDefaultTasklist(Horde_Perms::EDIT);
         }
 
+        if (empty($info['tasklist_id'])) {
+            $this->notification->push(
+                _("No task list is available. Please create a task list first."),
+                'horde.error'
+            );
+            return $this->redirect((string) Horde::url('list.php', true));
+        }
+
         try {
             $share = $nag_shares->getShare($info['tasklist_id']);
         } catch (Horde_Share_Exception $e) {

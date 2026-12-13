@@ -31,9 +31,10 @@ class Nag_Unit_Factory_TasklistsConfigTest extends TestCase
 
     protected function setUp(): void
     {
-        foreach (['registry', 'nag_shares'] as $name) {
+        foreach (['registry', 'nag_shares', 'conf'] as $name) {
             $this->savedGlobals[$name] = $GLOBALS[$name] ?? null;
         }
+        unset($GLOBALS['conf']);
 
         $registry = $this->createMock(Horde_Registry::class);
         $registry->method('getAuth')->willReturn('alice@example.com');
@@ -70,6 +71,25 @@ class Nag_Unit_Factory_TasklistsConfigTest extends TestCase
         $this->assertArrayNotHasKey('auto_create', $this->getParams($factory->create()));
     }
 
+    public function testAutoCreateFallsBackToLegacyGlobalConfigWhenConfigLoaderFails(): void
+    {
+        $GLOBALS['conf']['share']['auto_create'] = true;
+        $factory = new Nag_Factory_Tasklists(
+            $this->createInjectorWithThrowingLoader([])
+        );
+
+        $this->assertTrue($this->getParams($factory->create())['auto_create']);
+    }
+
+    public function testAutoCreateIsNotEnabledByNagConfigWhenConfigLoaderFails(): void
+    {
+        $factory = new Nag_Factory_Tasklists(
+            $this->createInjectorWithThrowingLoader(['share' => ['auto_create' => true]])
+        );
+
+        $this->assertArrayNotHasKey('auto_create', $this->getParams($factory->create()));
+    }
+
     public function testDriverIsReadFromNagConfig(): void
     {
         $factory = new Nag_Factory_Tasklists(
@@ -89,6 +109,25 @@ class Nag_Unit_Factory_TasklistsConfigTest extends TestCase
         $loader->method('load')
             ->with('horde')
             ->willReturn(new State($hordeConf));
+
+        $identityFactory = $this->createMock(Horde_Core_Factory_Identity::class);
+        $identityFactory->method('create')
+            ->willReturn($this->createMock(Horde_Prefs_Identity::class));
+
+        $injector = new Injector(new TopLevel());
+        $injector->setInstance(NagConfig::class, new NagConfig($nagConf));
+        $injector->setInstance(ConfigLoader::class, $loader);
+        $injector->setInstance('Horde_Core_Factory_Identity', $identityFactory);
+
+        return $injector;
+    }
+
+    private function createInjectorWithThrowingLoader(array $nagConf): Injector
+    {
+        $loader = $this->createMock(ConfigLoader::class);
+        $loader->method('load')
+            ->with('horde')
+            ->willThrowException(new RuntimeException('HORDE_CONFIG_BASE is not defined'));
 
         $identityFactory = $this->createMock(Horde_Core_Factory_Identity::class);
         $identityFactory->method('create')

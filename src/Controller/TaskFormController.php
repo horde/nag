@@ -124,6 +124,13 @@ class TaskFormController implements RequestHandlerInterface
         if (!$vars->exists('tasklist_id')) {
             $vars->set('tasklist_id', Nag::getDefaultTasklist(Horde_Perms::EDIT));
         }
+        if (empty($vars->get('tasklist_id'))) {
+            $this->notification->push(
+                _("No task list is available. Please create a task list first."),
+                'horde.error'
+            );
+            return $this->redirect((string) Horde::url('list.php', true));
+        }
         if (!empty($params['parent_task'])) {
             $vars->set('parent', $params['parent_task']);
         }

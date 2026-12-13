@@ -56,8 +56,7 @@ class Nag_Factory_Tasklists
             $class = 'Nag_Tasklists_' . $driver;
             if (class_exists($class)) {
                 $params = [];
-                $hordeConfig = $this->_injector->get(ConfigLoader::class)->load('horde');
-                if (!empty($hordeConfig->get('share.auto_create'))) {
+                if ($this->_isAutoCreateEnabled()) {
                     $params['auto_create'] = true;
                 }
                 switch ($driver) {
@@ -75,5 +74,26 @@ class Nag_Factory_Tasklists
             }
         }
         return $this->_instances[$driver];
+    }
+
+    /**
+     * Whether Horde-wide share auto-creation is enabled.
+     *
+     * This is a global Horde setting, not a Nag setting, so it must be
+     * read from the Horde configuration and not from NagConfig. If the
+     * ConfigLoader cannot be resolved (for example when
+     * HORDE_CONFIG_BASE is not defined in a legacy bootstrap), fall back
+     * to the merged legacy $GLOBALS['conf'] array.
+     *
+     * @return boolean
+     */
+    private function _isAutoCreateEnabled()
+    {
+        try {
+            $hordeConfig = $this->_injector->get(ConfigLoader::class)->load('horde');
+            return !empty($hordeConfig->get('share.auto_create'));
+        } catch (Throwable $e) {
+            return !empty($GLOBALS['conf']['share']['auto_create']);
+        }
     }
 }
