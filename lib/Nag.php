@@ -171,6 +171,24 @@ class Nag
     }
 
     /**
+     * Resolve the short date style before combining it with a time pattern
+     * or passing it to the calendar picker.
+     */
+    public static function getDateFormatMini(): string
+    {
+        $format = $GLOBALS['prefs']->getValue('date_format_mini');
+        if ($format !== 'short') {
+            return $format;
+        }
+
+        $locale = $GLOBALS['language'] ?? ($GLOBALS['prefs']->getValue('language') ?? 'en_US');
+        $pattern = Format::strftimeToIcu('%x', $locale);
+
+        // DateJS supports yy and yyyy, but not ICU's single y.
+        return preg_replace('/(?<!y)y(?!y)/', 'yyyy', $pattern);
+    }
+
+    /**
      * Parses a complete date-time string into a Horde_Date object.
      *
      * @param string $date       The date-time string to parse.
@@ -182,14 +200,15 @@ class Nag
     public static function parseDate($date, $withtime = true)
     {
         $date = trim($date);
-        $dateFormat = $GLOBALS['prefs']->getValue('date_format_mini');
+        $dateFormat = self::getDateFormatMini();
         $locale = $GLOBALS['language'] ?? ($GLOBALS['prefs']->getValue('language') ?? 'en_US');
 
+        $timezone = date_default_timezone_get();
         if ($withtime) {
             $timeFormat = $GLOBALS['prefs']->getValue('twentyFour') ? 'HH:mm' : 'h:mm a';
-            $parsed = Format::parseDateTime($date, $dateFormat, $timeFormat, $locale);
+            $parsed = Format::parseDateTime($date, $dateFormat, $timeFormat, $locale, $timezone);
         } else {
-            $parsed = Format::parse($date, $dateFormat, $locale);
+            $parsed = Format::parse($date, $dateFormat, $locale, $timezone);
         }
 
         return new Horde_Date($parsed->toDateTimeImmutable());
