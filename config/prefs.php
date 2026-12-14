@@ -1,5 +1,7 @@
 <?php
 
+use Horde\Nag\NagConfig;
+
 /**
  * See horde/config/prefs.php for documentation on the structure of this file.
  *
@@ -185,7 +187,7 @@ $_prefs['task_notification'] = [
     ],
     'desc' => _("Choose if you want to be notified of new, edited, and deleted tasks by email:"),
     'locked' => function () {
-        return $GLOBALS['conf']['assignees']['allow_external'];
+        return $GLOBALS['injector']->get(NagConfig::class)->get('assignees.allow_external');
     },
 ];
 
@@ -195,7 +197,7 @@ $_prefs['task_notification_exclude_self'] = [
     'type' => 'checkbox',
     'desc' => _("Don't send me a notification if I've added, changed or deleted the task?"),
     'locked' => function () {
-        return $GLOBALS['conf']['assignees']['allow_external'];
+        return $GLOBALS['injector']->get(NagConfig::class)->get('assignees.allow_external');
     },
 ];
 
