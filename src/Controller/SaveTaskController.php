@@ -17,6 +17,7 @@ namespace Horde\Nag\Controller;
 
 use Horde;
 use Horde_Core_Perms;
+use Horde_Exception_NotFound;
 use Horde_Notification_Handler;
 use Horde_PageOutput;
 use Horde_Perms;
@@ -136,6 +137,23 @@ class SaveTaskController implements RequestHandlerInterface
         }
 
         if ($existing) {
+            /* Private tasks of other users are obscured in the list and
+             * cannot be opened in the form; do not let them be saved
+             * over either. */
+            try {
+                $task = Nag::getTask($info['old_tasklist'], $info['task_id']);
+            } catch (Horde_Exception_NotFound | Nag_Exception $e) {
+                $this->notification->push(_("Task not found."), 'horde.error');
+                return $this->redirect((string) Horde::url('list.php', true));
+            }
+            if ($task->private && $task->owner != $user) {
+                $this->notification->push(_("Access denied editing task."), 'horde.error');
+                return $this->redirect((string) Horde::url('list.php', true));
+            }
+            /* The creator is a hidden round-trip field; do not let the
+             * form rewrite it. */
+            $info['owner'] = $task->owner;
+
             $storage = $this->driverFactory->create($info['old_tasklist']);
             $info['tasklist'] = $info['tasklist_id'];
             try {
