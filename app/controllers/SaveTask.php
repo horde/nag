@@ -65,9 +65,34 @@ class Nag_SaveTask_Controller extends Horde_Controller_Base
             Horde::url('list.php', true)->redirect();
         }
 
+        /* Both task list IDs come from the request. An existing task is
+         * read from and written to old_tasklist, so that list needs the
+         * same EDIT permission as the target; a move additionally needs
+         * DELETE on the original list. */
+        $existing = !empty($info['task_id']) && !empty($info['old_tasklist']);
+        if ($existing) {
+            try {
+                $original = $nag_shares->getShare($info['old_tasklist']);
+            } catch (Horde_Share_Exception $e) {
+                $notification->push(sprintf(_("Access denied saving task: %s"), $e->getMessage()), 'horde.error');
+                Horde::url('list.php', true)->redirect();
+            }
+            if (!$original->hasPermission($registry->getAuth(), Horde_Perms::EDIT)) {
+                $notification->push(_("Access denied editing task."), 'horde.error');
+                Horde::url('list.php', true)->redirect();
+            }
+            if ($info['old_tasklist'] != $info['tasklist_id'] &&
+                !$original->hasPermission($registry->getAuth(), Horde_Perms::DELETE)) {
+                /* The user may edit the task but not remove it from its
+                 * task list: keep it where it is and save it there. */
+                $notification->push(_("Access denied removing task from this task list."), 'horde.error');
+                $info['tasklist_id'] = $info['old_tasklist'];
+            }
+        }
+
         /* If a task id is set, we're modifying an existing task.  Otherwise,
          * we're adding a new task with the provided attributes. */
-        if (!empty($info['task_id']) && !empty($info['old_tasklist'])) {
+        if ($existing) {
             $storage = $this->getInjector()
                 ->getInstance('Nag_Factory_Driver')
                 ->create($info['old_tasklist']);
