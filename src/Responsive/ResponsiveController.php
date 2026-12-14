@@ -301,8 +301,14 @@ class ResponsiveController implements RequestHandlerInterface
             return $this->redirectToBrowse('Access denied: ' . $e->getMessage());
         }
 
-        $canEdit = $share->hasPermission($registry->getAuth(), Horde_Perms::EDIT);
-        $canDelete = $share->hasPermission($registry->getAuth(), Horde_Perms::DELETE);
+        $user = $registry->getAuth();
+        if (!$share->hasPermission($user, Horde_Perms::READ)
+            || ($task->private && $task->owner != $user)) {
+            return $this->redirectToBrowse('Access denied');
+        }
+
+        $canEdit = $share->hasPermission($user, Horde_Perms::EDIT);
+        $canDelete = $share->hasPermission($user, Horde_Perms::DELETE);
 
         $viewData = [
             'task' => $this->buildTaskData($task, true),
@@ -341,7 +347,7 @@ class ResponsiveController implements RequestHandlerInterface
      */
     protected function create(ServerRequestInterface $request): ResponseInterface
     {
-        global $registry, $injector, $notification;
+        global $registry, $injector, $notification, $nag_shares;
 
         $postData = $request->getParsedBody();
 
@@ -356,6 +362,18 @@ class ResponsiveController implements RequestHandlerInterface
         if (empty($tasklistId)) {
             $notification->push(_("No task list is available. Please create a task list first."), 'horde.error');
             return $this->redirectToBrowse();
+        }
+
+        // The task list comes from the request; check it before writing.
+        try {
+            $share = $nag_shares->getShare($tasklistId);
+        } catch (Horde_Share_Exception $e) {
+            $notification->push(sprintf(_("Access denied saving task: %s"), $e->getMessage()), 'horde.error');
+            return $this->redirectToAdd();
+        }
+        if (!$share->hasPermission($registry->getAuth(), Horde_Perms::EDIT)) {
+            $notification->push(_("Access denied saving task to this task list."), 'horde.error');
+            return $this->redirectToAdd();
         }
 
         // Build task array
@@ -426,7 +444,9 @@ class ResponsiveController implements RequestHandlerInterface
         }
 
         // Check edit permission
-        if (!$share->hasPermission($registry->getAuth(), Horde_Perms::EDIT)) {
+        $user = $registry->getAuth();
+        if (!$share->hasPermission($user, Horde_Perms::EDIT)
+            || ($task->private && $task->owner != $user)) {
             return $this->redirectToBrowse('Access denied');
         }
 
@@ -466,7 +486,9 @@ class ResponsiveController implements RequestHandlerInterface
 
             // Check permission
             $share = $nag_shares->getShare($tasklistId);
-            if (!$share->hasPermission($registry->getAuth(), Horde_Perms::EDIT)) {
+            $user = $registry->getAuth();
+            if (!$share->hasPermission($user, Horde_Perms::EDIT)
+                || ($task->private && $task->owner != $user)) {
                 throw new Nag_Exception(_("Access denied"));
             }
 
