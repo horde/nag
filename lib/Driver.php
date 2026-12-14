@@ -212,6 +212,36 @@ abstract class Nag_Driver
         /* Retrieve unmodified task. */
         $task = $this->get($taskId);
 
+        /* Check the permissions for a move before anything is written, so
+         * that a denied move does not leave the task modified in place. */
+        $move = isset($properties['tasklist'])
+            && $task->tasklist != $properties['tasklist'];
+        if ($move) {
+            try {
+                $share = $GLOBALS['nag_shares']->getShare($task->tasklist);
+            } catch (Horde_Share_Exception $e) {
+                Horde::log($e->getMessage(), 'ERR');
+                throw new Nag_Exception($e);
+            }
+
+            if (!$share->hasPermission($GLOBALS['registry']->getAuth(), Horde_Perms::DELETE)) {
+                $GLOBALS['notification']->push(_("Access denied removing task from this task list."), 'horde.error');
+                return false;
+            }
+
+            try {
+                $share = $GLOBALS['nag_shares']->getShare($properties['tasklist']);
+            } catch (Horde_Share_Exception $e) {
+                Horde::log($e->getMessage(), 'ERR');
+                throw new Nag_Exception($e);
+            }
+
+            if (!$share->hasPermission($GLOBALS['registry']->getAuth(), Horde_Perms::EDIT)) {
+                $GLOBALS['notification']->push(_("Access denied moving the task to this task list."), 'horde.error');
+                return false;
+            }
+        }
+
         /* Avoid circular reference. */
         if (isset($properties['parent'])
             && $properties['parent'] == $taskId) {
@@ -251,32 +281,9 @@ abstract class Nag_Driver
 
         $new_task = $this->get($task->id);
         $log_tasklist = $this->_tasklist;
-        if (isset($properties['tasklist'])
-            && $task->tasklist != $properties['tasklist']) {
-            /* Moving the task to another tasklist. */
-            try {
-                $share = $GLOBALS['nag_shares']->getShare($task->tasklist);
-            } catch (Horde_Share_Exception $e) {
-                Horde::log($e->getMessage(), 'ERR');
-                throw new Nag_Exception($e);
-            }
-
-            if (!$share->hasPermission($GLOBALS['registry']->getAuth(), Horde_Perms::DELETE)) {
-                $GLOBALS['notification']->push(_("Access denied removing task from this task list."), 'horde.error');
-                return false;
-            }
-
-            try {
-                $share = $GLOBALS['nag_shares']->getShare($properties['tasklist']);
-            } catch (Horde_Share_Exception $e) {
-                Horde::log($e->getMessage(), 'ERR');
-                throw new Nag_Exception($e);
-            }
-
-            if (!$share->hasPermission($GLOBALS['registry']->getAuth(), Horde_Perms::EDIT)) {
-                $GLOBALS['notification']->push(_("Access denied moving the task to this task list."), 'horde.error');
-            }
-
+        if ($move) {
+            /* Moving the task to another tasklist; permissions were
+             * checked above. */
             $moved = $this->_move($task->id, $properties['tasklist']);
             $new_storage = $GLOBALS['injector']->getInstance('Nag_Factory_Driver')->create($properties['tasklist']);
             $new_task = $new_storage->get($task->id);

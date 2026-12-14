@@ -24,6 +24,7 @@ use Horde_Registry;
 use Horde_Share_Exception;
 use Horde_Variables;
 use Horde\Nag\NagConfig;
+use Horde\Nag\Task\SavePolicy;
 use Horde\Util\Util;
 use Nag;
 use Nag_Exception;
@@ -92,8 +93,17 @@ class SaveTaskController implements RequestHandlerInterface
             $info['tasklist_id'] = $info['old_tasklist'] = Nag::getDefaultTasklist(Horde_Perms::EDIT);
         }
 
+        /* Both task list IDs come from the request. An existing task is
+         * read from and written to old_tasklist, so that list needs the
+         * same EDIT permission as the target; a move additionally needs
+         * DELETE on the original list. */
+        $user = $this->registry->getAuth();
+        $existing = !empty($info['task_id']) && !empty($info['old_tasklist']);
         try {
             $share = $nag_shares->getShare($info['tasklist_id']);
+            $original = $existing
+                ? $nag_shares->getShare($info['old_tasklist'])
+                : null;
         } catch (Horde_Share_Exception $e) {
             $this->notification->push(
                 sprintf(_("Access denied saving task: %s"), $e->getMessage()),
@@ -102,15 +112,30 @@ class SaveTaskController implements RequestHandlerInterface
             return $this->redirect((string) Horde::url('list.php', true));
         }
 
-        if (!$share->hasPermission($this->registry->getAuth(), Horde_Perms::EDIT)) {
-            $this->notification->push(
-                _("Access denied saving task to this task list."),
-                'horde.error'
-            );
-            return $this->redirect((string) Horde::url('list.php', true));
+        switch ((new SavePolicy())->check($user, $share, $original)) {
+            case SavePolicy::DENIED_TARGET:
+                $this->notification->push(
+                    _("Access denied saving task to this task list."),
+                    'horde.error'
+                );
+                return $this->redirect((string) Horde::url('list.php', true));
+
+            case SavePolicy::DENIED_ORIGINAL:
+                $this->notification->push(_("Access denied editing task."), 'horde.error');
+                return $this->redirect((string) Horde::url('list.php', true));
+
+            case SavePolicy::DENIED_MOVE:
+                /* The user may edit the task but not remove it from its
+                 * task list: keep it where it is and save it there. */
+                $this->notification->push(
+                    _("Access denied removing task from this task list."),
+                    'horde.error'
+                );
+                $info['tasklist_id'] = $info['old_tasklist'];
+                break;
         }
 
-        if (!empty($info['task_id']) && !empty($info['old_tasklist'])) {
+        if ($existing) {
             $storage = $this->driverFactory->create($info['old_tasklist']);
             $info['tasklist'] = $info['tasklist_id'];
             try {
