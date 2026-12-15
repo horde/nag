@@ -47,7 +47,7 @@ class Nag_Application extends Horde_Registry_Application
 
     /**
      */
-    public $version = '5.0.1';
+    public $version = '5.0.2';
 
     /**
      * Global variables defined:

@@ -1,4 +1,21 @@
 ---
+5.0.2:
+  api: 5.0.2
+  state:
+    release: stable
+    api: stable
+  date: 2026-12-15
+  license:
+    identifier: GPL-2.0-only
+    uri: https://spdx.org/licenses/GPL-2.0-only.html
+  notes: |-
+    Merge pull request #43 from horde/fix/save-task-old-tasklist-perms-6.0
+    Merge branch 'FRAMEWORK_6_0' into fix/save-task-old-tasklist-perms-6.0
+    fix(nag): authorize task access in the responsive UI and protect private tasks
+    fix(nag): check permissions on the original task list when saving a task
+    fix(nag): check permissions on the original task list when saving a task
+    fix(nag): read Horde-wide settings through ConfigLoader
+    fix: Target HordeConfig for global settings not specifically wired for nag
 5.0.1:
   api: 5.0.1
   state:
